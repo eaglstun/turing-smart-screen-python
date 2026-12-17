@@ -29,10 +29,12 @@ public protocol SensorSource {
     func weather() -> (String?, String?, String?, String?, String?)?
     /// Per-core CPU activity by cluster, for the `MACOS: CORE_GRID` widget; empty if unavailable.
     func cpuCores() -> [CoreCluster]
+    func neuralEngine() -> (powered: Bool?, watts: Double?, interruptsPerSecond: Double?)?
 }
 
 public extension SensorSource {
     func cpuCores() -> [CoreCluster] { [] }
+    func neuralEngine() -> (powered: Bool?, watts: Double?, interruptsPerSecond: Double?)? { nil }
 }
 
 /// One CPU cluster: the share of the last interval each core was running (0...1), and whether the whole cluster was
@@ -231,8 +233,45 @@ public final class ThemeStats {
                                  backgroundImage: renderer.themeFile(g["BACKGROUND_IMAGE"].string))
     }
 
+    /// Compact Neural Engine readout. Redraw the full field so a shorter reading clears the old one.
+    public func neuralEngine() {
+        let widget = renderer.macos["ANE"]
+        guard widget.double("INTERVAL", 0) > 0 else { return }
+        let reading = source.neuralEngine()
+        let text: String
+        if let watts = reading?.watts, watts.isFinite, watts > 0 {
+            text = watts < 1 ? String(format: "%.0f mW", watts * 1000) : String(format: "%.2f W", watts)
+        } else if let rate = reading?.interruptsPerSecond, rate.isFinite, rate > 0 {
+            text = String(format: "%.0f IRQ/s", rate)
+        } else if let powered = reading?.powered {
+            text = powered ? "On" : "Off"
+        } else if reading?.watts == 0 {
+            text = "0 mW"
+        } else if reading?.interruptsPerSecond == 0 {
+            text = "0 IRQ/s"
+        } else {
+            text = ""
+        }
+        let x = widget.int("X", 0), width = widget.int("WIDTH", 0)
+        let labelWidth = widget.int("LABEL_WIDTH", width / 2)
+        guard labelWidth > 0, labelWidth < width else { return }
+        func field(_ value: String, x: Int, width: Int, color: RGB, anchor: String) {
+            renderer.displayText(text.isEmpty ? " " : value, x: x, y: widget.int("Y", 0),
+                                 width: width, height: widget.int("HEIGHT", 0),
+                                 font: renderer.fontPath(widget.string("FONT", "roboto/Roboto-Bold.ttf")),
+                                 fontSize: widget.int("FONT_SIZE", 13), fontColor: color,
+                                 backgroundColor: widget.color("BACKGROUND_COLOR", RGB(0, 0, 0)),
+                                 backgroundImage: renderer.themeFile(widget["BACKGROUND_IMAGE"].string), anchor: anchor)
+        }
+        field(widget.string("LABEL", "ANE"), x: x, width: labelWidth,
+              color: widget.color("LABEL_COLOR", renderer.accentKey ?? RGB(10, 132, 255)), anchor: "lt")
+        field(text, x: x + labelWidth, width: width - labelWidth,
+              color: widget.color("FONT_COLOR", RGB(255, 255, 255)), anchor: "rt")
+    }
+
     public func cpuFrequency() {
         let ghz = source.cpuFrequencyMHz() / 1000, base = ["CPU", "FREQUENCY"]
+        guard ghz.isFinite else { return }
         let h = save(ghz, "cpufreq", lineGraph: base + ["LINE_GRAPH"])
         let s = String(format: "%.2f", ghz)
         value(base + ["TEXT"], s, minSize: 4, unit: " GHz")
@@ -303,6 +342,7 @@ public final class ThemeStats {
         percentRadial(["GPU", "FAN_SPEED", "RADIAL"], fan)
         lineGraph(["GPU", "FAN_SPEED", "LINE_GRAPH"], hFan)
 
+        guard ghz.isFinite else { return }
         let s = String(format: "%.2f", ghz)
         value(["GPU", "FREQUENCY", "TEXT"], s, minSize: 4, unit: " GHz")
         progress(["GPU", "FREQUENCY", "GRAPH"], ghz)
@@ -313,8 +353,10 @@ public final class ThemeStats {
     public func memory() {
         let swap = source.swapPercent()
         let hSwap = save(swap, "swap", lineGraph: ["MEMORY", "SWAP", "LINE_GRAPH"])
-        progress(["MEMORY", "SWAP", "GRAPH"], swap)
-        percentRadial(["MEMORY", "SWAP", "RADIAL"], swap)
+        if swap.isFinite {
+            progress(["MEMORY", "SWAP", "GRAPH"], swap)
+            percentRadial(["MEMORY", "SWAP", "RADIAL"], swap)
+        }
         lineGraph(["MEMORY", "SWAP", "LINE_GRAPH"], hSwap)
 
         let virt = source.memoryPercent()
@@ -392,6 +434,6 @@ public final class ThemeStats {
     /// Every stat once, in main.py's order.
     public func updateAll() {
         cpuPercentage(); cpuFrequency(); cpuLoad(); cpuTemperature(); cpuFanSpeed()
-        gpu(); memory(); disk(); network(); date(); uptime(); ping(); weather()
+        gpu(); neuralEngine(); memory(); disk(); network(); date(); uptime(); ping(); weather()
     }
 }

@@ -16,7 +16,7 @@ struct MenuView: View {
 
             preview
 
-            ChipActivityView(snapshot: model.activity)
+            ChipActivityView(snapshot: model.activity, aneHistory: model.aneHistory)
 
             VStack(alignment: .leading, spacing: 4) {
                 Label("Brightness", systemImage: "sun.max").font(.caption).foregroundStyle(.secondary)

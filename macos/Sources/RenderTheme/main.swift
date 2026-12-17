@@ -17,6 +17,7 @@ struct StaticSensors: SensorSource {
     func gpuFPS() -> Int { 120 }
     func gpuFanPercent() -> Double { pct }
     func gpuFrequencyMHz() -> Double { 1500 }
+    func neuralEngine() -> (powered: Bool?, watts: Double?, interruptsPerSecond: Double?)? { (true, 1.25, 48) }
     func swapPercent() -> Double { pct }
     func memoryPercent() -> Double { pct }
     func memoryUsed() -> Double { Double(Int(64.0 / 100 * pct)) * 1e9 }

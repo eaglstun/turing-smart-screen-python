@@ -8,8 +8,9 @@ let package = Package(
         .package(url: "https://github.com/jpsim/Yams.git", from: "5.1.0"),
     ],
     targets: [
-        // Hardware sensors: CPU, GPU, memory, disk, network, uptime (IOReport / SMC / IOAccelerator, no root)
+        // Hardware sensors: CPU, GPU, ANE, memory, disk, network, uptime (IOReport / SMC / IOAccelerator, no root)
         .target(name: "TuringSensors", path: "Sources/TuringSensors"),
+        .testTarget(name: "TuringSensorsTests", dependencies: ["TuringSensors"], path: "Tests/TuringSensorsTests"),
         // Theme engine: loads res/themes/*/theme.yaml and renders it like the Python app (CoreGraphics / CoreText)
         .target(name: "TuringTheme", dependencies: ["Yams"], path: "Sources/TuringTheme"),
         // Rev. A display driver over raw USB bulk transfers (IOUSBHost), no libusb, no root

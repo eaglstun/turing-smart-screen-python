@@ -1,7 +1,7 @@
 import Foundation
 import IOKit
 
-/// Per-core CPU activity and GPU activity for the menu bar popover (not used by themes).
+/// CPU, GPU and Neural Engine activity for the menu bar popover.
 ///
 /// An instance owns its IOReport subscriptions and SMC connection, so sampling it never disturbs the
 /// since-last-call deltas behind `CPU.frequency()` / `GPU.frequency()` that the display's update loop reads.
@@ -54,10 +54,12 @@ public final class ChipActivity {
         public let performanceTemperature: Double
         public let efficiencyTemperature: Double
         public let gpu: GPUActivity
+        public let ane: NeuralEngine.Reading?
     }
 
     private let cpuSampler = IOReport.Sampler(group: "CPU Stats", subgroup: "CPU Core Performance States")
     private let gpuSampler = IOReport.Sampler(group: "GPU Stats", subgroup: "GPU Performance States")
+    private lazy var ane = NeuralEngine()
     private let smc = SMC()
     private lazy var pKeys = smc?.temperatureSensors(prefix: "Tp") ?? []
     private lazy var eKeys = smc?.temperatureSensors(prefix: "Te") ?? []
@@ -105,7 +107,8 @@ public final class ChipActivity {
                                          rendererLoad: percent("Renderer Utilization %"),
                                          tilerLoad: percent("Tiler Utilization %"),
                                          sensors: gSensorKeys.map { (key: $0, celsius: smc?.temperature($0)) },
-                                         mhz: gpuMHz, temperature: smc?.average(gKeys) ?? .nan))
+                                         mhz: gpuMHz, temperature: smc?.average(gKeys) ?? .nan),
+                        ane: ane.sample())
     }
 
     /// The SMC lists each GPU sensor twice, under a key and the next one in 0-9A-Za-z order (Tg04/Tg05, Tg3Z/Tg3a):

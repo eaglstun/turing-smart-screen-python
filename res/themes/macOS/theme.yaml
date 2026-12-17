@@ -4,7 +4,7 @@ author: "@eaglstun"
 # macOS widget look: lock-screen clock over the wallpaper, frosted-glass panels, San Francisco text.
 # In the native macOS menu bar app (macos/), the MACOS section below swaps background.png for the current desktop
 # wallpaper, draws every font in the system font at the same weight and uses the system accent color.
-# It also replaces the CPU usage bar with a per-core grid (CORE_GRID).
+# It also replaces the CPU usage bar with a per-core grid (CORE_GRID) and shows Neural Engine activity (ANE).
 # The Python app ignores that section and shows the same layout with background.png, Roboto and blue.
 display:
   DISPLAY_SIZE: 3.5"
@@ -34,6 +34,20 @@ display:
       GPU: { X: 180, Y: 198, WIDTH: 114, HEIGHT: 6 }
       MEMORY: { X: 26, Y: 322, WIDTH: 114, HEIGHT: 6 }
       DISK: { X: 180, Y: 322, WIDTH: 114, HEIGHT: 6 }
+    # Right-aligned in the network header. Set INTERVAL to 0 to hide.
+    ANE:
+      INTERVAL: 1
+      X: 122
+      Y: 380
+      WIDTH: 172
+      HEIGHT: 16
+      LABEL: Neural Engine
+      LABEL_WIDTH: 94
+      LABEL_COLOR: 10, 132, 255
+      FONT: roboto/Roboto-Bold.ttf
+      FONT_SIZE: 13
+      FONT_COLOR: 255, 255, 255
+      BACKGROUND_IMAGE: background.png
     # One bar per CPU core (E cores, then each P cluster) in place of the CPU usage bar. P cores use the accent color.
     CORE_GRID:
       X: 26
