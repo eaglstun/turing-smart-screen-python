@@ -1,12 +1,13 @@
 import SwiftUI
 import TuringSensors
 
-/// Per-core CPU grid (one bar per core, grouped by cluster) and a GPU section, for the menu bar popover.
+/// CPU, GPU and Neural Engine activity in the menu bar popover.
 /// A bar's height is the share of the last second the core was running; a powered-down cluster shows outlined cores.
 /// The GPU only reports activity for the whole GPU, so its section shows load split by pipeline stage and its
 /// temperature sensors instead of per-core bars.
 struct ChipActivityView: View {
     let snapshot: ChipActivity.Snapshot?
+    let aneHistory: [NeuralEngine.Reading?]
 
     private static let cellWidth: CGFloat = 13, cellHeight: CGFloat = 20, spacing: CGFloat = 3
     private static let barsWidth = 6 * cellWidth + 5 * spacing  // widest cluster, so rows line up
@@ -30,7 +31,46 @@ struct ChipActivityView: View {
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 3 * Self.cellHeight, alignment: .center)
             }
+            if let ane = snapshot?.ane {
+                Divider().padding(.vertical, 2)
+                neuralEngine(ane)
+            }
         }
+    }
+
+    private func neuralEngine(_ ane: NeuralEngine.Reading) -> some View {
+        let power = ane.watts.map { $0 < 1 ? String(format: "%.0f mW", $0 * 1000) : String(format: "%.2f W", $0) }
+        let state = ane.powered.map { $0 ? "On" : "Off" }
+        let details = [ane.cores.map { "\($0) cores" }, state, power].compactMap { $0 }.joined(separator: "  ")
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text("Neural Engine").font(.caption.bold())
+                Spacer()
+                Text(details).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 8) {
+                Text("30 s").font(.caption).foregroundStyle(.secondary).frame(width: Self.gpuLabelWidth, alignment: .leading)
+                HStack(alignment: .bottom, spacing: 2) {
+                    ForEach(0..<30, id: \.self) { i in
+                        let index = i + aneHistory.count - 30
+                        let reading = index >= 0 ? aneHistory[index] : nil
+                        let signal = (reading?.interruptsPerSecond ?? 0) > 0 || (reading?.watts ?? 0) > 0
+                        let on = reading?.powered == true
+                        RoundedRectangle(cornerRadius: 1)
+                            .fill(signal ? Color.teal : on ? Color.teal.opacity(0.6) : Color.primary.opacity(0.15))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: signal ? 12 : on ? 7 : 2)
+                            .opacity(reading == nil ? 0 : 1)
+                    }
+                }
+                .frame(height: 12, alignment: .bottom)
+                if let rate = ane.interruptsPerSecond {
+                    Text(String(format: "%.0f IRQ/s", rate)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .help("Newest sample on the right. Tall bars show reported energy or interrupts, short bars show power on, and dashes show no activity detected. IRQ/s counts interrupts per second.")
+        .accessibilityElement(children: .combine)
     }
 
     private func clusterRow(_ cluster: ChipActivity.Cluster) -> some View {

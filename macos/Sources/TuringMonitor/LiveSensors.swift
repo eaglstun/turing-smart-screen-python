@@ -7,6 +7,7 @@ public final class LiveSensors: SensorSource {
     public var pingHost: String
     /// Own instance: its per-core interval runs from one CORE_GRID update to the next.
     private let chip = ChipActivity()
+    private lazy var ane = NeuralEngine()
 
     public init(pingHost: String = "8.8.8.8") { self.pingHost = pingHost }
 
@@ -28,6 +29,11 @@ public final class LiveSensors: SensorSource {
     public func gpuFPS() -> Int { -1 }
     public func gpuFanPercent() -> Double { .nan }
     public func gpuFrequencyMHz() -> Double { GPU.frequency() }
+
+    public func neuralEngine() -> (powered: Bool?, watts: Double?, interruptsPerSecond: Double?)? {
+        guard let reading = ane.sample() else { return nil }
+        return (reading.powered, reading.watts, reading.interruptsPerSecond)
+    }
 
     public func swapPercent() -> Double { Memory.swapPercent() }
     public func memoryPercent() -> Double { Memory.virtual().percent }

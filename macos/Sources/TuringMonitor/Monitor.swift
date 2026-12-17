@@ -38,6 +38,7 @@ public final class Monitor {
             ("cpuload", s["CPU"]["LOAD"].double("INTERVAL", 0), stats.cpuLoad),
             ("cputemp", s["CPU"]["TEMPERATURE"].double("INTERVAL", 0), stats.cpuTemperature),
             ("cpufan", s["CPU"]["FAN_SPEED"].double("INTERVAL", 0), stats.cpuFanSpeed),
+            ("ane", renderer.macos["ANE"].double("INTERVAL", 0), stats.neuralEngine),
             ("memory", s["MEMORY"].double("INTERVAL", 0), stats.memory),
             ("disk", s["DISK"].double("INTERVAL", 0), stats.disk),
             ("net", s["NET"].double("INTERVAL", 0), stats.network),
