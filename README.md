@@ -116,6 +116,10 @@ macos/bundle.sh --install   # also copies it to ~/Applications and starts it
 
 The `macOS` theme uses the desktop wallpaper, San Francisco and the system accent color in this app, and replaces the CPU usage bar with a per-core grid (one bar per efficiency and performance core; a powered-down cluster shows as a dotted baseline). The Python app shows the same theme with its usual bar.
 
+The **Neural Engine** section shows the core count, current power state and, when available, estimated power and interrupts per second (IRQ/s). The newest sample is on the right of the 30-second strip. A tall bar means the ANE reported energy use or an interrupt, a short bar means it was powered on, and a dash means no activity was detected. These signals describe the whole device. A powered engine can be idle, and interrupts do not count individual inferences.
+
+The native `macOS` theme shows a compact reading beside the Network heading. It displays positive power, then interrupt activity if available, falling back to the current power state. Set `display.MACOS.ANE.INTERVAL` to `0` to hide it. Both views omit the readout if the Mac provides no activity data.
+
 "Open at login" installs a per-user LaunchAgent (`~/Library/LaunchAgents/local.turingscreen.plist`) instead of a login item, so launchd also relaunches the app if it crashes. Quitting from the menu keeps it quit until the next login. Turning the setting on or off takes effect at the next login, and `bundle.sh --install` reloads the agent so the new build starts right away. The log is in `~/Library/Logs/TuringScreen.log`.
 
 ## Control the display from your Python projects

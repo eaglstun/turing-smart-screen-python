@@ -60,12 +60,15 @@ final class AppModel: ObservableObject {
     @Published var previewActive = false {
         didSet {
             guard previewActive else { return }
+            aneHistory.removeAll()
+            activity = nil
             refreshPreview()
             _ = chip.sample()  // start a fresh interval: the first tick then shows the last second, not time since close
         }
     }
-    /// Per-core CPU and GPU activity for the popover, sampled each second while it's open.
+    /// CPU, GPU and Neural Engine activity for the popover, sampled each second while it's open.
     @Published private(set) var activity: ChipActivity.Snapshot?
+    private(set) var aneHistory: [NeuralEngine.Reading?] = []
     private let chip = ChipActivity()
 
     private var monitor: Monitor?
@@ -116,7 +119,10 @@ final class AppModel: ObservableObject {
             Task { @MainActor in
                 guard let self, self.previewActive else { return }
                 self.refreshPreview()
-                self.activity = self.chip.sample()
+                let sample = self.chip.sample()
+                self.aneHistory.append(sample.ane)
+                if self.aneHistory.count > 30 { self.aneHistory.removeFirst() }
+                self.activity = sample
             }
         }
     }
